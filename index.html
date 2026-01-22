@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Ромб без Canvas</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f5f5f5;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            width: 100vw;
+            position: relative;
+        }
+
+        .container {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .controls {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10;
+            background: white;
+            padding: 15px 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            max-width: 90%;
+            text-align: center;
+        }
+
+        .slider-container {
+            margin: 10px 0;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 16px;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            max-width: 300px;
+        }
+
+        .rhombus-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            overflow: visible;
+        }
+
+        .rhombus {
+            position: relative;
+            width: 0;
+            height: 0;
+            border-style: solid;
+            border-width: 0;
+            transform-origin: center;
+            pointer-events: none;
+        }
+
+        .rhombus-edge {
+            position: absolute;
+            background-color: black;
+            pointer-events: none;
+        }
+
+        .rhombus-edge.top-left,
+        .rhombus-edge.top-right,
+        .rhombus-edge.bottom-left,
+        .rhombus-edge.bottom-right {
+            height: 2px;
+            transform-origin: left center;
+        }
+
+        .rhombus-edge.top-left {
+            transform: rotate(var(--angle-top-left)) translateY(-50%);
+        }
+
+        .rhombus-edge.top-right {
+            transform: rotate(var(--angle-top-right)) translateY(-50%);
+        }
+
+        .rhombus-edge.bottom-left {
+            transform: rotate(var(--angle-bottom-left)) translateY(-50%);
+        }
+
+        .rhombus-edge.bottom-right {
+            transform: rotate(var(--angle-bottom-right)) translateY(-50%);
+        }
+
+        .height-line {
+            position: absolute;
+            width: 2px;
+            background-color: blue;
+            transform-origin: top center;
+            pointer-events: none;
+        }
+
+        .arrow {
+            position: absolute;
+            width: 0;
+            height: 0;
+            border-style: solid;
+            pointer-events: none;
+        }
+
+        .arrow-top {
+            border-left: 6px solid transparent;
+            border-right: 6px solid transparent;
+            border-bottom: 10px solid blue;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        .arrow-bottom {
+            border-left: 6px solid transparent;
+            border-right: 6px solid transparent;
+            border-top: 10px solid blue;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        .corner-circle {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            background-color: yellow;
+            border: 2px solid black;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+        }
+
+        .angle-label {
+            position: absolute;
+            font-weight: bold;
+            font-size: 14px;
+            color: black;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            background: rgba(255,255,255,0.8);
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
+
+        .angle-label.top {
+            top: -25px;
+            left: 50%;
+        }
+
+        .angle-label.right {
+            right: -35px;
+            top: 50%;
+        }
+
+        .angle-label.bottom {
+            bottom: -25px;
+            left: 50%;
+        }
+
+        .angle-label.left {
+            left: -35px;
+            top: 50%;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="controls">
+            <div class="slider-container">
+                <label for="heightSlider">Высота основания (см): <span id="heightValue">100</span></label>
+                <input type="range" id="heightSlider" min="1" max="100" value="100">
+            </div>
+        </div>
+
+        <div class="rhombus-container">
+            <!-- Ромб будет рисоваться через JS -->
+            <div id="rhombus" class="rhombus">
+                <!-- Края ромба -->
+                <div class="rhombus-edge top-left"></div>
+                <div class="rhombus-edge top-right"></div>
+                <div class="rhombus-edge bottom-left"></div>
+                <div class="rhombus-edge bottom-right"></div>
+
+                <!-- Синяя линия высоты -->
+                <div class="height-line" id="heightLine">
+                    <div class="arrow arrow-top"></div>
+                    <div class="arrow arrow-bottom"></div>
+                </div>
+
+                <!-- Желтые кружки в углах -->
+                <div class="corner-circle" id="topCircle"></div>
+                <div class="corner-circle" id="rightCircle"></div>
+                <div class="corner-circle" id="bottomCircle"></div>
+                <div class="corner-circle" id="leftCircle"></div>
+
+                <!-- Углы рядом с кружками -->
+                <div class="angle-label top" id="angleTop">90.0°</div>
+                <div class="angle-label right" id="angleRight">90.0°</div>
+                <div class="angle-label bottom" id="angleBottom">90.0°</div>
+                <div class="angle-label left" id="angleLeft">90.0°</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const heightSlider = document.getElementById('heightSlider');
+        const heightValue = document.getElementById('heightValue');
+        const rhombus = document.getElementById('rhombus');
+        const heightLine = document.getElementById('heightLine');
+        const topCircle = document.getElementById('topCircle');
+        const rightCircle = document.getElementById('rightCircle');
+        const bottomCircle = document.getElementById('bottomCircle');
+        const leftCircle = document.getElementById('leftCircle');
+        const angleTop = document.getElementById('angleTop');
+        const angleRight = document.getElementById('angleRight');
+        const angleBottom = document.getElementById('angleBottom');
+        const angleLeft = document.getElementById('angleLeft');
+
+        // Параметры ромба
+        const sideLength = 100; // см
+        let height = 100; // см
+
+        // Обновление высоты при изменении слайдера
+        heightSlider.addEventListener('input', function() {
+            height = parseInt(this.value);
+            heightValue.textContent = height;
+            updateRhombus();
+        });
+
+        // Адаптация под размер окна
+        window.addEventListener('resize', updateRhombus);
+
+        function updateRhombus() {
+            const containerWidth = document.querySelector('.rhombus-container').offsetWidth;
+            const containerHeight = document.querySelector('.rhombus-container').offsetHeight;
+            const size = Math.min(containerWidth, containerHeight) * 0.9;
+
+            // Центр контейнера
+            const centerX = containerWidth / 2;
+            const centerY = containerHeight / 2;
+
+            // Полная высота - это расстояние между верхней и нижней вершинами
+            const halfHeight = height / 2;
+            let halfWidth = Math.sqrt(sideLength * sideLength - halfHeight * halfHeight);
+
+            if (isNaN(halfWidth) || halfWidth < 0) {
+                halfWidth = 0;
+            }
+
+            // Масштабируем координаты под размер контейнера
+            // Максимальная ширина/высота ромба = size
+            const maxDimension = Math.max(halfWidth * 2, height);
+            const scale = maxDimension > 0 ? size / maxDimension : 1;
+
+            // Координаты вершин с масштабированием
+            const topX = centerX;
+            const topY = centerY - (halfHeight * scale);
+            const rightX = centerX + (halfWidth * scale);
+            const rightY = centerY;
+            const bottomX = centerX;
+            const bottomY = centerY + (halfHeight * scale);
+            const leftX = centerX - (halfWidth * scale);
+            const leftY = centerY;
+
+            // Устанавливаем позиции элементов
+            setElementPosition(topCircle, topX, topY);
+            setElementPosition(rightCircle, rightX, rightY);
+            setElementPosition(bottomCircle, bottomX, bottomY);
+            setElementPosition(leftCircle, leftX, leftY);
+
+            // Устанавливаем позиции углов
+            setAnglePosition(angleTop, topX, topY, 'top');
+            setAnglePosition(angleRight, rightX, rightY, 'right');
+            setAnglePosition(angleBottom, bottomX, bottomY, 'bottom');
+            setAnglePosition(angleLeft, leftX, leftY, 'left');
+
+            // Рисуем синюю линию высоты
+            heightLine.style.width = '2px';
+            heightLine.style.height = `${Math.abs(bottomY - topY)}px`;
+            heightLine.style.left = `${topX}px`;
+            heightLine.style.top = `${topY}px`;
+
+            // Вычисляем углы
+            const angleTopValue = calculateAngle(leftX, leftY, topX, topY, rightX, rightY);
+            const angleRightValue = calculateAngle(topX, topY, rightX, rightY, bottomX, bottomY);
+            const angleBottomValue = calculateAngle(rightX, rightY, bottomX, bottomY, leftX, leftY);
+            const angleLeftValue = calculateAngle(bottomX, bottomY, leftX, leftY, topX, topY);
+
+            // Обновляем значения углов
+            angleTop.textContent = angleTopValue.toFixed(1) + '°';
+            angleRight.textContent = angleRightValue.toFixed(1) + '°';
+            angleBottom.textContent = angleBottomValue.toFixed(1) + '°';
+            angleLeft.textContent = angleLeftValue.toFixed(1) + '°';
+
+            // Рисуем края ромба
+            drawEdge(topX, topY, rightX, rightY, '.rhombus-edge.top-right');
+            drawEdge(topX, topY, leftX, leftY, '.rhombus-edge.top-left');
+            drawEdge(bottomX, bottomY, rightX, rightY, '.rhombus-edge.bottom-right');
+            drawEdge(bottomX, bottomY, leftX, leftY, '.rhombus-edge.bottom-left');
+        }
+
+        function setElementPosition(element, x, y) {
+            element.style.left = `${x}px`;
+            element.style.top = `${y}px`;
+        }
+
+        function setAnglePosition(element, x, y, position) {
+            const offset = 25;
+            switch(position) {
+                case 'top':
+                    element.style.top = `${y - offset}px`;
+                    element.style.left = `${x}px`;
+                    break;
+                case 'right':
+                    element.style.top = `${y}px`;
+                    element.style.left = `${x + offset}px`;
+                    break;
+                case 'bottom':
+                    element.style.top = `${y + offset}px`;
+                    element.style.left = `${x}px`;
+                    break;
+                case 'left':
+                    element.style.top = `${y}px`;
+                    element.style.left = `${x - offset}px`;
+                    break;
+            }
+        }
+
+        function drawEdge(x1, y1, x2, y2, selector) {
+            const edge = document.querySelector(selector);
+            if (!edge) return;
+
+            const dx = x2 - x1;
+            const dy = y2 - y1;
+            const length = Math.sqrt(dx * dx + dy * dy);
+            const angle = Math.atan2(dy, dx) * 180 / Math.PI;
+
+            edge.style.width = `${length}px`;
+            edge.style.left = `${x1}px`;
+            edge.style.top = `${y1}px`;
+            edge.style.transform = `rotate(${angle}deg)`;
+        }
+
+        function calculateAngle(x1, y1, x2, y2, x3, y3) {
+            // Векторы от центральной точки к двум другим точкам
+            const dx1 = x1 - x2;
+            const dy1 = y1 - y2;
+            const dx2 = x3 - x2;
+            const dy2 = y3 - y2;
+
+            // Вычисляем угол между векторами
+            const dotProduct = dx1 * dx2 + dy1 * dy2;
+            const len1 = Math.sqrt(dx1 * dx1 + dy1 * dy1);
+            const len2 = Math.sqrt(dx2 * dx2 + dy2 * dy2);
+
+            // Защита от деления на ноль
+            if (len1 === 0 || len2 === 0) {
+                return 0;
+            }
+
+            // Косинус угла
+            let cosAngle = dotProduct / (len1 * len2);
+
+            // Ограничение значения cosAngle в пределах [-1, 1] из-за погрешностей вычислений
+            cosAngle = Math.max(-1, Math.min(1, cosAngle));
+
+            // Угол в радианах
+            let angleRad = Math.acos(cosAngle);
+
+            // Преобразование в градусы
+            let angleDeg = angleRad * 180 / Math.PI;
+
+            // Возвращаем угол (внутренний угол ромба)
+            return angleDeg;
+        }
+
+        // Инициализация
+        updateRhombus();
+    </script>
+</body>
+</html>
